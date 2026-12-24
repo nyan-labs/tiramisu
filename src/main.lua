@@ -1,4 +1,4 @@
-local Una = require "src.Una"
+local Tiramisu = require "src.Tiramisu"
 
-local una = Una.new()
-una:main(_G.arg or {...})
+local tiramisu = Tiramisu.new()
+tiramisu:main(_G.arg or {...})

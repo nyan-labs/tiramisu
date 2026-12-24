@@ -3,28 +3,28 @@ local DEBUG = os.getenv("DBG") == "1" or false -- oh yeah leftovers, yum
 local get_source_line = require "src.utils.source_line"
 
 local function trace(...)
-  if DEBUG then
+	if DEBUG then
 	local file, line = get_source_line()
-  
-    local concat = ""
 
-    local pack = { n = select("#", ...); ... }
+		local concat = ""
 
-    for i = 1, pack.n, 1 do
-      local value = pack[i]
+		local pack = { n = select("#", ...); ... }
 
-      if value == nil then
-        value = "nil"
-      end
+		for i = 1, pack.n, 1 do
+			local value = pack[i]
 
-      value = tostring(value)
+			if value == nil then
+				value = "nil"
+			end
 
-      concat = concat .. value
-      concat = concat .. (i ~= pack.n and ", " or "")
-    end
+			value = tostring(value)
 
-    print(("%s:%s: %s"):format(file, line, concat))
-  end
+			concat = concat .. value
+			concat = concat .. (i ~= pack.n and ", " or "")
+		end
+
+		print(("%s:%s: %s"):format(file, line, concat))
+	end
 end
 
 return trace, DEBUG

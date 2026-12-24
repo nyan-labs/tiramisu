@@ -12,7 +12,7 @@ gay = false
 --[[ hi ]]
 
 --[=[
-  hello
+  hello [[]]
 --]=]
 
 local eatest = "a"
@@ -29,7 +29,16 @@ struct Cat {
 }
 --]]
 
+local aaaa a = [[]]
+local meow = [[
+
+
+	fat fucking string that works
+]]
+
 local kitty = Cat {}
 kitty:kill()
 
 "hi"
+
+if "a" then print("hi", meow) end

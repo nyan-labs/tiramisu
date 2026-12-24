@@ -1,82 +1,86 @@
 local Flags = {}
 
 function Flags.new(flags)
-  local self = {}
-  for i, keys in pairs(flags) do
+	local self = {}
+	for i, keys in pairs(flags) do
 	if type(i) == "table" then
-      self[i] = keys
+			self[i] = keys
 	else
-	  self[keys] = false
-    end
-  end
-   
-  self = setmetatable(self, Flags)
-  return self
+		self[keys] = false
+		end
+	end
+
+	self = setmetatable(self, Flags)
+	return self
 end
 Flags.__call = function(_, t) return Flags.new(t) end
 
 function Flags:get(key)
-  for keys, flag in pairs(self) do
-    for _, k in pairs(keys) do
-      if k ~= key then goto continue end
+	for keys, flag in pairs(self) do
+		for _, k in pairs(keys) do
+			if k ~= key then goto continue end
 
-      do return flag end -- wtf lua?!
-      ::continue::
-    end
-  end
+			do return flag end -- wtf lua?!
+			::continue::
+		end
+	end
 
-  return nil
+	return nil
 end
 function Flags:__index(key)
-  local value = rawget(Flags, key)
+	local value = rawget(Flags, key)
 
-  if not value then value = self:get(key) end
-  
-  return value
+	if not value then value = self:get(key) end
+
+	return value
+end
+
+function Flags:has(key)
+	return self:get(key) ~= nil
 end
 
 function Flags:set(key, value)
-  for keys, flag in pairs(self) do
-    for i, k in pairs(keys) do
-      if type(key) == "table" then
-        if k ~= key[i] then goto continue end
-      else
-      	if k ~= key then goto continue end
-      end
+	for keys, flag in pairs(self) do
+		for i, k in pairs(keys) do
+			if type(key) == "table" then
+				if k ~= key[i] then goto continue end
+			else
+				if k ~= key then goto continue end
+			end
 
-      rawset(self, keys, value)
-      do return true end -- again, wtf
-      ::continue::
-    end
-  end
+			rawset(self, keys, value)
+			do return true end -- again, wtf
+			::continue::
+		end
+	end
 
-  if type(key) == "table" then
-    rawset(self, key, value)
-  else
-    rawset(self, {key}, value)
-  end
-  return false
+	if type(key) == "table" then
+		rawset(self, key, value)
+	else
+		rawset(self, {key}, value)
+	end
+	return false
 end
 Flags.__newindex = Flags.set
 
 function Flags:__tostring()
-  local flags = {}
+	local flags = {}
 
-  for keys, flag in pairs(self) do
-  	local name = table.concat(keys, ", ")
+	for keys, flag in pairs(self) do
+		local name = table.concat(keys, ", ")
 
-  	table.insert(flags, ("%s: %s"):format(name, flag))
-  end
+		table.insert(flags, ("%s: %s"):format(name, flag))
+	end
 
-  local s = "Flags {"
-  
-  for i, f in ipairs(flags) do
-	s = s .. "\n  " .. f .. (i ~= #flags and "," or "")
-  end
+	local s = "Flags {"
 
-  s = s .. "\n}"
+	for i, f in ipairs(flags) do
+	s = s .. "\n	" .. f .. (i ~= #flags and "," or "")
+	end
 
-  return s
+	s = s .. "\n}"
+
+	return s
 end
 
 return setmetatable(Flags, Flags)
