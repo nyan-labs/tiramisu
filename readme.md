@@ -5,7 +5,14 @@
 a lua dialect
 
 # how 2 use
-`luajit src/main.lua --flag=hereig "local a_filename = 'can also go here, instead of a string'"`
+> [!NOTE]
+> you don't need luajit
+
+to parse a string (eval is false advertising for now lmao):
+`luajit src/main.lua --eval="print('hello, world!')"`
+
+or to parse a file:
+`luajit src/main.lua ./test.cake`
 
 # todo
 see [todo.md](todo.md)
