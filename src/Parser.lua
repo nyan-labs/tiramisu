@@ -49,24 +49,24 @@ end
 function Parser:parse()
 	self.errors = {}
 
-  self.i = 1
+	self.i = 1
 
-  ---@type tiramisu.Parser.Exprs
-  local exprs = {}
+	---@type tiramisu.Parser.Exprs
+	local exprs = {}
 
-  while not self:is_eof() do
-    local expr = self:parse_expression()
+	while not self:is_eof() do
+		local expr = self:parse_expression()
 
-    -- print("parsing", self.i, self:peek())
+		-- print("parsing", self.i, self:peek())
 
-    if expr == nil then goto continue end
+		if expr == nil then goto continue end
 
-    table.insert(exprs, expr)
+		table.insert(exprs, expr)
 
-    ::continue::
-  end
+		::continue::
+	end
 
-  if #self.errors == 0 then
+	if #self.errors == 0 then
 		return true, exprs
 	else
 		return false, self.errors
@@ -75,27 +75,27 @@ end
 
 ---@return tiramisu.Parser.ExprPos? expr
 function Parser:parse_expression()
-  local token = self:peek()
+	local token = self:peek()
 	local end_position = self:start_position()
 
-  if self:check { type = "separator" } then
-    self:advance()
-    return nil
-  end
+	if self:check { type = "separator" } then
+		self:advance()
+		return nil
+	end
 
-  if self:check { type = "keyword", value = "local" } then
-    self:advance()
+	if self:check { type = "keyword", value = "local" } then
+		self:advance()
 
-    local identifier = self:expect_identifier()
+		local identifier = self:expect_identifier()
 
-    local type_name = "Dynamic"
+		local type_name = "Dynamic"
 		if self:check { type = "operator", value = ":" } then
 			self:advance()
 			type_name = self:parse_type() or type_name
 		end
 
-    if not self:check { type = "operator", value = "=" } then
-      return {
+		if not self:check { type = "operator", value = "=" } then
+			return {
 				expr = {
 					type    = "variable",
 					name    = identifier,
@@ -104,13 +104,13 @@ function Parser:parse_expression()
 				},
 				pos = end_position()
 			}
-    end
+		end
 
-    self:advance()
+		self:advance()
 
-    local value = self:parse_expression()
+		local value = self:parse_expression()
 
-    return {
+		return {
 			expr = {
 				type    = "variable",
 				name    = identifier,
@@ -119,40 +119,40 @@ function Parser:parse_expression()
 			},
 			pos = end_position()
 		}
-  end
+	end
 
-  if self:check { type = "keyword", value = "if" } then
-    return self:parse_if()
-  end
+	if self:check { type = "keyword", value = "if" } then
+		return self:parse_if()
+	end
 
-  if self:check { type = "keyword", value = "struct" } then
-    self:advance()
+	if self:check { type = "keyword", value = "struct" } then
+		self:advance()
 
-    local name = self:expect_identifier()
+		local name = self:expect_identifier()
 
-    if not self:expect { type = "operator", value = "{" } then
+		if not self:expect { type = "operator", value = "{" } then
 			return {
 				expr = { type = "struct", name = name },
 				pos = end_position()
 			}
 		end
 
-    self:advance()
+		self:advance()
 
 		--TODO: do field parse
-    while not self:is_eof() and not self:check { type = "operator", value = "}" } do
-      self:advance()
-    end
+		while not self:is_eof() and not self:check { type = "operator", value = "}" } do
+			self:advance()
+		end
 
-    if self:expect { type = "operator", value = "}" } then self:advance() end
+		if self:expect { type = "operator", value = "}" } then self:advance() end
 
-    return {
+		return {
 			expr = { type = "struct", name = name, fields = {} },
 			pos = end_position()
 		}
-  end
+	end
 
-  return self:parse_postfix()
+	return self:parse_postfix()
 end
 
 ---@return tiramisu.Parser.ExprPos? expr
@@ -173,18 +173,18 @@ function Parser:parse_if()
 	local block = self:parse_block()
 	local else_block;
 
-	if self:check { type = "keyword", value="elseif" } then
+	if self:check { type = "keyword", value = "elseif" } then
 		local nested = self:parse_if();
 		else_block = { expr = { type = "block", exprs = { nested } }, pos = nested.pos };
 	else
 		-- handle else branch
-		if self:check { type = "keyword", value="else" } then
+		if self:check { type = "keyword", value = "else" } then
 			self:advance();
 			else_block = self:parse_block();
 		end;
 
 		-- end
-		if self:check { type = "keyword", value = "end"} then
+		if self:check { type = "keyword", value = "end" } then
 			self:advance();
 		else
 			self:error("expected `end`", self:peek(-1));
@@ -199,106 +199,108 @@ end
 
 ---@return tiramisu.Parser.ExprPos? expr
 function Parser:parse_postfix()
-  local expr = self:parse_primitive()
+	local expr = self:parse_primitive()
 	local end_position = self:start_position()
 
-  if expr == nil then
-    return nil
-  end
+	if expr == nil then
+		return nil
+	end
 
-  if self:check { type = "operator", value = "=" } then
-    self:advance()
+	if self:check { type = "operator", value = "=" } then
+		self:advance()
 
-    local value = self:parse_expression()
+		local value = self:parse_expression()
 
-    return {
+		return {
 			expr = { type = "binop", left = expr, op = "assign", right = value },
 			pos = end_position()
 		}
-  end
+	end
 
-  if self:check { type = "operator", value = "{" } then
-    self:advance()
+	if self:check { type = "operator", value = "{" } then
+		self:advance()
 
-    -- todo
+		-- todo
 
-    self:expect { type = "operator", value = "}" }
-    self:advance()
+		self:expect { type = "operator", value = "}" }
+		self:advance()
 
-    return {
+		return {
 			expr = { type = "binop", left = expr, op = "construct", right = {} }, --FIXME: dont use binop
 			pos = end_position()
 		}
-  end
+	end
 
-  if self:check { type = "operator", value = ":" } then
-    self:advance()
+	if self:check { type = "operator", value = ":" } then
+		self:advance()
 
-    local name = self:parse_postfix()
+		local name = self:parse_postfix()
 
-    return {
+		return {
 			expr = { type = "binop", left = expr, op = "self_call", right = name }, --FIXME: dont use binop
 			pos = end_position()
 		}
-  end
+	end
 
-  if self:check { type = "operator", value = "." } then
-    self:advance()
+	if self:check { type = "operator", value = "." } then
+		self:advance()
 
-    local right
+		local right
 		if self:check { type = "int" } then
 			local index = self:peek().token.value
 
 			right = index
-		else right = self:parse_postfix() end
+		else
+			right = self:parse_postfix()
+		end
 
-    return {
+		return {
 			expr = { type = "binop", left = expr, op = "field", right = right }, --FIXME: dont use binop
 			pos = end_position()
 		}
-  end
+	end
 
-  if self:check { type = "operator", value = "(" } then
-    self:advance()
+	if self:check { type = "operator", value = "(" } then
+		self:advance()
 
 		local arguments = self:parse_arguments()
 
-    self:expect { type = "operator", value = ")" }
-    self:advance()
+		self:expect { type = "operator", value = ")" }
+		self:advance()
 
-    return {
+		return {
 			expr = { type = "binop", left = expr, op = "call", right = arguments }, --FIXME: dont use binop
 			pos = end_position()
 		}
-  end
+	end
 
-  return expr
+	return expr
 end
 
 ---@return tiramisu.Parser.ExprPos? expr
 function Parser:parse_primitive()
-  local token = self:peek()
+	local token = self:peek()
 	local end_position = self:start_position()
 
-  if
-    self:check { type = "string" } or
-    self:check { type = "int" } or
-    self:check { type = "float" } or
-    self:check { type = "boolean" } or
-    self:check { type = "identifier" }
-  then
-    self:advance()
+	if
+		self:check { type = "string" } or
+		self:check { type = "int" } or
+		self:check { type = "float" } or
+		self:check { type = "boolean" } or
+		self:check { type = "identifier" }
+	then
+		self:advance()
 
-    local type = token.token.type
-    local value = token.token.value
+		local type = token.token.type
+		local value = token.token.value
 
-    return {
+		return {
 			expr = { type = "const", kind = type, value = value },
 			pos = end_position()
 		}
-  end
+	end
 
-  self:error("unparsed token " .. token.token.type .. " `" .. token.token.value .. "`", token)
+	self:error("unparsed token " .. token.token.type .. " `" .. token.token.value .. "`", token)
 	self:advance()
 	return nil
 end
@@ -310,9 +312,9 @@ function Parser:parse_block()
 	local pos_start = self:peek(-1).pos
 
 	while not self:is_eof() and not self:check { type = "keyword", value = "end" }
-		and not self:check { type = "keyword", value = "end"   }
-		and not self:check { type = "keyword", value ="elseif" } 
-		and not self:check { type = "keyword", value = "else"  } do
+		and not self:check { type = "keyword", value = "end" }
+		and not self:check { type = "keyword", value = "elseif" }
+		and not self:check { type = "keyword", value = "else" } do
 		local expr = self:parse_expression()
 
 		table.insert(exprs, expr)
@@ -334,7 +336,6 @@ function Parser:parse_block()
 	}
 end
 
-
 ---@return tiramisu.Parser.ExprPos[] arguments
 function Parser:parse_arguments()
 	local arguments = {}
@@ -346,7 +347,9 @@ function Parser:parse_arguments()
 
 		if self:check { type = "operator", value = "," } then
 			self:advance()
-		else break end
+		else
+			break
+		end
 	end
 
 	return arguments
@@ -361,20 +364,20 @@ function Parser:parse_type()
 	local pos = token.pos
 	self:advance()
 
-  return type_name, pos
+	return type_name, pos
 end
 
 ---@return string identifier, tiramisu.ds.Position? pos
 function Parser:expect_identifier()
-  local ok = self:expect { type = "identifier" }
+	local ok = self:expect { type = "identifier" }
 	if not ok then return "" end
 
-  local token = self:peek()
+	local token = self:peek()
 	local name = token.token.value
 	local pos = token.pos
-  self:advance()
+	self:advance()
 
-  return name, pos
+	return name, pos
 end
 
 ---@param do_error boolean
@@ -386,19 +389,20 @@ function Parser:expect_or_check(do_error, target, condition)
 	end
 
 	-- TODO: util func for checking table equality?
-  for condition_key, condition_value in pairs(condition) do
+	for condition_key, condition_value in pairs(condition) do
 		local target_value = target.token[condition_key]
 
-    if condition_value ~= target_value then
-      if do_error then self:error("expected " .. condition_key .. " = `" .. condition_value .. "`, got `" .. target_value .. "`", target) end
+		if condition_value ~= target_value then
+			if do_error then self:error(
+				"expected " .. condition_key .. " = `" .. condition_value .. "`, got `" .. target_value .. "`", target) end
 
 			return false
-    end
+		end
 
---     ::continue::
-  end
+		--     ::continue::
+	end
 
-  return true
+	return true
 end
 
 ---@param self tiramisu.Tokenizer.TokenPos | tiramisu.Parser
@@ -483,22 +487,21 @@ function Parser:start_position(from)
 end
 
 function Parser:peek(offset)
-  offset = offset or 0
-  local at = self.i + offset
-  --print("accessing at " .. self.input:sub(at, at + 5) .. " (" .. at .. ")")
+	offset = offset or 0
+	local at = self.i + offset
+	--print("accessing at " .. self.input:sub(at, at + 5) .. " (" .. at .. ")")
 
-  local token = self.tokens[at]
+	local token = self.tokens[at]
 
-  return token
+	return token
 end
 
 function Parser:advance()
-  self.i = self.i + 1
+	self.i = self.i + 1
 end
 
 function Parser:is_eof(i)
-  return i or self.i > #self.tokens
+	return i or self.i > #self.tokens
 end
 
 return Parser
-
