@@ -42,3 +42,11 @@ kitty:kill()
 "hi"
 
 if "a" then print("hi", meow) end
+
+if false then
+print("meow")
+elseif true then
+print("cries")
+else
+print("else")
+end

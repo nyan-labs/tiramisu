@@ -5,6 +5,8 @@
 --- these are like mostly "statement" keywords (tiramisu is expr-in-expr)
 ---@alias tiramisu.Tokenizer.Keyword
 ---| "if"
+---| "elseif"
+---| "else"
 ---| "match"
 ---| "local"
 ---| "function"
@@ -73,7 +75,7 @@ Tokenizer.__index = Tokenizer
 
 ---@type tiramisu.Tokenizer.Keyword[]
 Tokenizer.keywords = {
-	"if", "match", "local", "function", "for", "struct", "implement",
+	"if", "else", "elseif", "match", "local", "function", "for", "struct", "implement",
 
 	"in", "as",
 

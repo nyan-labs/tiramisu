@@ -7,7 +7,7 @@
 ---@alias tiramisu.Parser.Expr
 ---| { type: "local", name: string, typedef: string, value: tiramisu.Parser.ExprPos }
 ---| { type: "match", condition: tiramisu.Parser.ExprPos, when: tiramisu.Parser.MatchWhen[] }
----| { type: "if", condition: tiramisu.Parser.ExprPos, body: tiramisu.Parser.ExprPos }
+---| { type: "if", condition: tiramisu.Parser.ExprPos, body: tiramisu.Parser.ExprPos, else_body: tiramisu.Parser.ExprPos? }
 ---| { type: "while", condition: tiramisu.Parser.ExprPos, body: tiramisu.Parser.ExprPos }
 ---| { type: "struct", name: string, fields: tiramisu.Parser.StructField[] }
 ---|
@@ -122,21 +122,7 @@ function Parser:parse_expression()
   end
 
   if self:check { type = "keyword", value = "if" } then
-    self:advance()
-
-    local condition, condition_pos = self:parse_expression()
-
-		if not self:expect { type = "keyword", value = "then" } then
-			self:error("if statement must have a body", nil, self:between_positions(token.pos, self:peek(-1).pos))
-		end
-    self:advance()
-
-    local block = self:parse_block()
-
-    return {
-			expr = { type = "if", condition = condition, body = block },
-			pos = end_position()
-		}
+    return self:parse_if()
   end
 
   if self:check { type = "keyword", value = "struct" } then
@@ -167,6 +153,48 @@ function Parser:parse_expression()
   end
 
   return self:parse_postfix()
+end
+
+---@return tiramisu.Parser.ExprPos? expr
+function Parser:parse_if()
+	local end_position = self:start_position();
+	self:advance() -- skip if/elseif
+
+	local condition, _ = self:parse_expression()
+	if self:check { type = "keyword", value = "then" } then
+		self:advance();
+	else
+		self:error("expected `then`", self:peek(-1));
+		--self:error("if statement must have a body", nil, self:between_positions(token.pos, self:peek(-1).pos))
+	end;
+
+	----------------------------------------------------------------------------
+
+	local block = self:parse_block()
+	local else_block;
+
+	if self:check { type = "keyword", value="elseif" } then
+		local nested = self:parse_if();
+		else_block = { expr = { type = "block", exprs = { nested } }, pos = nested.pos };
+	else
+		-- handle else branch
+		if self:check { type = "keyword", value="else" } then
+			self:advance();
+			else_block = self:parse_block();
+		end;
+
+		-- end
+		if self:check { type = "keyword", value = "end"} then
+			self:advance();
+		else
+			self:error("expected `end`", self:peek(-1));
+		end;
+	end;
+
+	return {
+		expr = { type = "if", condition = condition, body = block, else_body = else_block },
+		pos = end_position()
+	}
 end
 
 ---@return tiramisu.Parser.ExprPos? expr
@@ -277,27 +305,30 @@ end
 
 ---@return tiramisu.Parser.ExprPos? expr
 function Parser:parse_block()
-  local exprs = {}
+	local exprs = {}
 
-  local pos_start = self:peek(-1).pos
+	local pos_start = self:peek(-1).pos
 
-  while not self:is_eof() and not self:check { type = "keyword", value = "end" } do
-    local expr = self:parse_expression()
+	while not self:is_eof() and not self:check { type = "keyword", value = "end" }
+		and not self:check { type = "keyword", value = "end"   }
+		and not self:check { type = "keyword", value ="elseif" } 
+		and not self:check { type = "keyword", value = "else"  } do
+		local expr = self:parse_expression()
 
-    table.insert(exprs, expr)
-  end
+		table.insert(exprs, expr)
+	end
 
-  -- print(pos_end)
-  local pos_end = self:peek() and self:peek().pos or pos_start
-  self:advance()
+	-- print(pos_end)
+	local pos_end = self:peek() and self:peek().pos or pos_start
+	--self:advance()
 
-  local pos = {
-    file = pos_start.file,
-    min = pos_start.min,
-    max = pos_end.max
-  }
+	local pos = {
+		file = pos_start.file,
+		min = pos_start.min,
+		max = pos_end.max
+	}
 
-  return {
+	return {
 		expr = { type = "block", exprs = exprs },
 		pos = pos
 	}
