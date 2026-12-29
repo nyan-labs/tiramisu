@@ -1,0 +1,1 @@
+---@alias tiramisu.ds.Position { file: string, min: integer, max: integer }

@@ -1,6 +1,3 @@
--- move?
----@alias tiramisu.ds.Position { file: string, min: integer, max: integer }
-
 ---@alias tiramisu.Tokenizer.Error { pos: tiramisu.ds.Position, message: string }
 
 ---@alias tiramisu.Tokenizer.Separator "\n"|";"
@@ -91,6 +88,11 @@ Tokenizer.operators = {
 	"#",
 	",", ".", "+", "-", "%", "*", "/", "^", "?"
 }
+
+Tokenizer.number_pattern = "%d"
+Tokenizer.string_pattern = "[%w_]"
+
+Tokenizer.multiline_bracket_pattern = "%[(%=*)%[(.*)%](%=*)%]" -- for [[strings and comments]], [=[also like this too!!]=]
 
 ---@param source string
 ---@param content string
@@ -190,12 +192,12 @@ function Tokenizer:parse_token()
 	if char == [["]] or char == [[']] or char == "[" then
 		return self:parse_string()
 	elseif
-		char:match("%d") or -- 123
-		(char == "." and self:peek(1):match("%d")) or -- .123
+		char:match(self.number_pattern) or -- 123
+		(char == "." and self:peek(1):match(self.number_pattern)) or -- .123
 		(char == "0" and (self:peek(1) == "x" or self:peek(1) == "b" or self:peek(1) == "o")) -- 0xbababa, 0b1000011, 0o01234567
 	then
 		return self:parse_number()
-	elseif char:match("%w") then
+	elseif char:match(self.string_pattern) then
 		return self:parse_identifier()
 	end
 
@@ -218,7 +220,7 @@ function Tokenizer:parse_identifier()
 	while not self:is_eof() do
 		local c = self:peek()
 
-		if not c:match("%w") then break end
+		if not c:match(self.string_pattern) then break end
 
 		name = name .. c
 
@@ -273,7 +275,7 @@ function Tokenizer:parse_number()
 			end
 
 			has_dot = true
-		elseif not c:match("%d") then
+		elseif not c:match(self.number_pattern) then
 			break
 		end
 
@@ -355,7 +357,7 @@ function Tokenizer:parse_squarebracket()
 
 	local snippet = self.content:sub(from - 1, to - 1)
 
-	snippet = snippet:gsub("%[(%=*)%[(.*)%](%=*)%]", "%2")
+	snippet = snippet:gsub(self.multiline_bracket_pattern, "%2")
 
 	self.i = to
 
